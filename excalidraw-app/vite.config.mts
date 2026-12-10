@@ -139,12 +139,21 @@ const lazyChunksPlugin = (
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
+  // Optional subpath deploy (e.g. Docker behind /excalidraw/). Vite requires a
+  // trailing slash. Prefer the process env so Docker build-args work.
+  const rawBase =
+    process.env.VITE_APP_BASE_PATH || envVars.VITE_APP_BASE_PATH || "/";
+  const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+  const basePathNoSlash = base.replace(/\/$/, "");
+  const escapeRegExp = (value: string) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // mermaid (+ its many deps & per-diagram chunks) is lazy-loaded and large,
   // so we don't precache it (the app caches it once the TTD dialog is opened,
   // see `cacheMermaidChunks`). Populated at build time by `lazyChunksPlugin`.
   const mermaidChunkFileNames = new Set<string>();
   // https://vitejs.dev/config/
   return {
+    base,
     css: {
       preprocessorOptions: {
         scss: {
@@ -256,9 +265,12 @@ export default defineConfig(({ mode }) => {
           // network, so that unknown paths get the server's 404.
           // To add a path, add it to APP_ROUTES.
           navigateFallbackAllowlist: [
-            /^\/(\?|$)/,
+            new RegExp(`^${escapeRegExp(basePathNoSlash)}/?(\\?|$)`),
             ...Object.values(APP_ROUTES).map(
-              (route) => new RegExp(`^${route}(\\?|$)`),
+              (route) =>
+                new RegExp(
+                  `^${escapeRegExp(basePathNoSlash)}${escapeRegExp(route)}(\\?|$)`,
+                ),
             ),
           ],
           // don't precache fonts, locales and separate chunks
@@ -402,14 +414,14 @@ export default defineConfig(({ mode }) => {
               type: "image/png",
             },
           ],
-          start_url: "/",
+          start_url: base,
           id: "excalidraw",
           display: "standalone",
           theme_color: "#121212",
           background_color: "#ffffff",
           file_handlers: [
             {
-              action: "/",
+              action: base,
               accept: {
                 "application/vnd.excalidraw+json": [".excalidraw"],
               },
@@ -417,32 +429,32 @@ export default defineConfig(({ mode }) => {
           ],
           screenshots: [
             {
-              src: "/screenshots/virtual-whiteboard.png",
+              src: `${base}screenshots/virtual-whiteboard.png`,
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/wireframe.png",
+              src: `${base}screenshots/wireframe.png`,
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/illustration.png",
+              src: `${base}screenshots/illustration.png`,
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/shapes.png",
+              src: `${base}screenshots/shapes.png`,
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/collaboration.png",
+              src: `${base}screenshots/collaboration.png`,
               type: "image/png",
               sizes: "462x945",
             },
             {
-              src: "/screenshots/export.png",
+              src: `${base}screenshots/export.png`,
               type: "image/png",
               sizes: "462x945",
             },

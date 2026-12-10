@@ -20,6 +20,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     --config.fetch-timeout=600000
 
 ARG NODE_ENV=production
+# Subpath deploy (e.g. https://host/excalidraw/). Must end with "/".
+ARG VITE_APP_BASE_PATH=/
+ENV VITE_APP_BASE_PATH=$VITE_APP_BASE_PATH
 
 RUN npm_config_target_arch=${TARGETARCH} pnpm build:app:docker
 
